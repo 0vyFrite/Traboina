@@ -108,3 +108,198 @@ project-root/
 
 ## Do it!
 That's it! Go build something flipping sweet!
+
+
+
+
+Tu es un développeur PHP senior.
+
+J’ai déjà un projet VIDE utilisant :
+- PHP 8
+- le micro-framework Flight PHP
+- une architecture MVC déjà créée
+- une base de données MySQL(fichier tables.sql database Traboina)
+
+Ta mission est de GÉNÉRER UNIQUEMENT le code de l’application
+à intégrer dans cette structure MVC existante.
+
+IMPORTANT :
+- Ne pas modifier la structure des dossiers
+- Ne pas créer un nouveau framework
+- Utiliser le routing de Flight PHP
+- Utiliser PDO uniquement (pas d’ORM)
+- Code simple, lisible et pédagogique
+- Utiliser Bootstrap en LOCAL (hors ligne), PAS de CDN
+
+--------------------------------------------------
+CONTEXTE DU PROJET
+--------------------------------------------------
+
+Créer une application de suivi des dons pour la gestion
+des sinistrés.
+
+Le système gère :
+- des villes
+- des produits
+- des besoins (besoins par ville)
+- des dons
+- une distribution automatique des dons
+
+On ne gère PAS les sinistrés individuellement.
+Les besoins sont regroupés par VILLE.
+
+--------------------------------------------------
+STRUCTURE BASE DE DONNÉES (MySQL)
+--------------------------------------------------
+
+Tables :
+
+villes(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nom VARCHAR(100),
+    region VARCHAR(100)
+)
+
+produits(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nom VARCHAR(100),
+    type ENUM('nature','materiel','argent'),
+    prix_unitaire DECIMAL(10,2)
+)
+
+besoins(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    ville_id INT,
+    produit_id INT,
+    quantite INT,
+    FOREIGN KEY (ville_id) REFERENCES villes(id),
+    FOREIGN KEY (produit_id) REFERENCES produits(id)
+)
+
+dons(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    produit_id INT,
+    quantite INT,
+    date_don DATETIME,
+    FOREIGN KEY (produit_id) REFERENCES produits(id)
+)
+
+distributions(
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    don_id INT,
+    ville_id INT,
+    quantite_attribuee INT,
+    date_dispatch DATETIME,
+    FOREIGN KEY (don_id) REFERENCES dons(id),
+    FOREIGN KEY (ville_id) REFERENCES villes(id)
+)
+
+--------------------------------------------------
+FONCTIONNALITÉS À IMPLÉMENTER
+--------------------------------------------------
+
+1) Villes
+- afficher la liste des villes
+- ajouter une ville
+
+2) Produits
+- afficher les produits
+- ajouter un produit (prix unitaire fixe)
+
+3) Besoins
+- ajouter un besoin pour une ville
+- afficher les besoins par ville
+
+4) Dons
+- ajouter un don avec date
+- afficher les dons
+
+--------------------------------------------------
+SYSTÈME DE DISPATCH (LOGIQUE PRINCIPALE)
+--------------------------------------------------
+
+Créer une fonction :
+
+DispatchController::runDispatch()
+
+Algorithme :
+
+- traiter les dons par ordre chronologique (date_don ASC)
+- pour chaque don :
+    quantité_restante = quantité du don
+
+    rechercher les villes ayant encore un besoin
+    pour ce produit
+
+    pour chaque ville :
+        besoin_restant = besoin non satisfait
+        quantité_attribuée = MIN(quantité_restante, besoin_restant)
+
+        insérer une ligne dans distributions
+        diminuer le besoin restant
+        diminuer quantité_restante
+
+        arrêter si quantité_restante = 0
+
+IMPORTANT :
+- ne jamais supprimer l’historique
+- ne pas écraser les anciennes distributions
+
+--------------------------------------------------
+TABLEAU DE BORD
+--------------------------------------------------
+
+Créer une page dashboard affichant :
+
+- nom de la ville
+- total des besoins
+- total reçu
+- besoin restant
+
+Utiliser des requêtes SQL avec SUM().
+
+--------------------------------------------------
+BOOTSTRAP HORS LIGNE
+--------------------------------------------------
+
+Les fichiers Bootstrap existent déjà localement :
+
+/public/assets/bootstrap/css/bootstrap.min.css
+/public/assets/bootstrap/js/bootstrap.bundle.min.js
+
+Toutes les vues doivent utiliser :
+
+<link rel="stylesheet" href="/assets/bootstrap/css/bootstrap.min.css">
+<script src="/assets/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+Créer un layout.php réutilisable.
+
+--------------------------------------------------
+ROUTES FLIGHT
+--------------------------------------------------
+
+Créer les routes :
+
+GET /dashboard
+GET /villes
+POST /villes/add
+GET /besoins
+POST /besoins/add
+GET /dons
+POST /dons/add
+POST /dispatch/run
+
+--------------------------------------------------
+RÉSULTAT ATTENDU
+--------------------------------------------------
+
+Générer :
+
+- les Controllers complets
+- les Models utilisant PDO
+- les requêtes SQL nécessaires
+- les Views Bootstrap (tables + formulaires)
+- la logique complète du dispatch
+
+Le code doit être clair, modulaire et commenté
+pour un étudiant.

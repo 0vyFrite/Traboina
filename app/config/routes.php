@@ -1,10 +1,11 @@
 <?php
 
-use app\controllers\ApiExampleController;
-use app\controllers\AuthController;
-use app\controllers\ConversationController;
-use app\controllers\HomeController;
-use app\controllers\MessageController;
+use app\controllers\DashboardController;
+use app\controllers\VilleController;
+use app\controllers\ProduitController;
+use app\controllers\BesoinController;
+use app\controllers\DonController;
+use app\controllers\DispatchController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -14,10 +15,34 @@ use flight\net\Router;
  * @var Engine $app
  */
 
-// Auth routes (public access)
+// ============================================
+// ROUTES DE L'APPLICATION TRABOINA
+// Suivi des dons pour la gestion des sinistrés
+// ============================================
 
+// Redirection de la racine vers le dashboard
+$router->get('/', function () use ($app) {
+    $app->redirect('/dashboard');
+});
 
-// This wraps all routes in the group with the SecurityHeadersMiddleware
-$router->group('', function (Router $router) use ($app) {
+// ---------- DASHBOARD ----------
+$router->get('/dashboard', [DashboardController::class, 'index']);
 
-}, [SecurityHeadersMiddleware::class]);
+// ---------- VILLES ----------
+$router->get('/villes', [VilleController::class, 'index']);
+$router->post('/villes/add', [VilleController::class, 'add']);
+
+// ---------- PRODUITS ----------
+$router->get('/produits', [ProduitController::class, 'index']);
+$router->post('/produits/add', [ProduitController::class, 'add']);
+
+// ---------- BESOINS ----------
+$router->get('/besoins', [BesoinController::class, 'index']);
+$router->post('/besoins/add', [BesoinController::class, 'add']);
+
+// ---------- DONS ----------
+$router->get('/dons', [DonController::class, 'index']);
+$router->post('/dons/add', [DonController::class, 'add']);
+
+// ---------- DISPATCH (distribution automatique) ----------
+$router->post('/dispatch/run', [DispatchController::class, 'runDispatch']);
