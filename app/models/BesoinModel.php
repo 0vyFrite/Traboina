@@ -41,9 +41,28 @@ class BesoinModel
 
     public function getBesoinsNonSatisfaits(int $produitId): array
     {
-        $sql = 'SELECT * FROM traboina_besoin_restant WHERE produit_id = ? ORDER BY quantite_restant DESC';
+        $sql = 'SELECT * FROM traboina_besoin_restant WHERE produit_id = ? ORDER BY besoin_restant DESC';
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$produitId]);
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Récupérer tous les besoins non satisfaits de toutes les villes
+     * Triés par priorité (besoin restant le plus élevé d'abord)
+     */
+    public function getAllBesoinsNonSatisfaits(): array
+    {
+        $sql = '
+            SELECT 
+                br.*,
+                p.nom AS produit_nom
+            FROM traboina_besoin_restant br
+            INNER JOIN traboina_produits p ON br.produit_id = p.id
+            ORDER BY br.besoin_restant DESC, br.ville_nom ASC
+        ';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 }

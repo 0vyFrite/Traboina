@@ -1,13 +1,16 @@
 <!-- ========== GESTION DES BESOINS ========== -->
-<h2 class="mb-4">📋 Gestion des besoins</h2>
+<div class="page-header">
+    <h2 class="mb-1">📋 Gestion des besoins</h2>
+    <p class="text-muted mb-0">Enregistrer les besoins des villes sinistrées</p>
+</div>
 
-<div class="row">
+<div class="row g-4">
 
     <!-- ===== Colonne gauche : Formulaire d'ajout ===== -->
-    <div class="col-md-4 mb-4">
+    <div class="col-lg-4">
         <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h5 class="mb-0">Ajouter un besoin</h5>
+            <div class="card-header header-primary">
+                <h5>Ajouter un besoin</h5>
             </div>
             <div class="card-body">
                 <form action="/besoins/add" method="POST">
@@ -63,14 +66,16 @@
     </div>
 
     <!-- ===== Colonne droite : Liste des besoins ===== -->
-    <div class="col-md-8">
+    <div class="col-lg-8">
         <div class="card">
-            <div class="card-header bg-secondary text-white">
-                <h5 class="mb-0">Liste des besoins (<?= count($besoins) ?>)</h5>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Liste des besoins</h5>
+                <span class="badge bg-secondary"><?= count($besoins) ?> besoin<?= count($besoins) > 1 ? 's' : '' ?></span>
             </div>
             <div class="card-body p-0">
                 <?php if (!empty($besoins)): ?>
-                <table class="table table-striped table-hover mb-0">
+                <div class="table-responsive">
+                <table class="table mb-0">
                     <thead>
                         <tr>
                             <th>#</th>
@@ -84,30 +89,33 @@
                     <tbody>
                         <?php foreach ($besoins as $besoin): ?>
                         <tr>
-                            <td><?= (int) $besoin['id'] ?></td>
+                            <td class="text-muted"><?= (int) $besoin['id'] ?></td>
                             <td><strong><?= htmlspecialchars($besoin['ville_nom']) ?></strong></td>
-                            <td><?= htmlspecialchars($besoin['ville_region']) ?></td>
+                            <td class="text-muted"><?= htmlspecialchars($besoin['ville_region']) ?></td>
                             <td><?= htmlspecialchars($besoin['produit_nom']) ?></td>
                             <td>
                                 <?php 
                                     $badges = [
                                         'nature'   => 'bg-success',
                                         'materiel' => 'bg-info',
-                                        'argent'   => 'bg-warning text-dark',
                                     ];
                                     $badge = $badges[$besoin['produit_type']] ?? 'bg-secondary';
                                 ?>
                                 <span class="badge <?= $badge ?>"><?= htmlspecialchars($besoin['produit_type']) ?></span>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-dark"><?= (int) $besoin['quantite'] ?></span>
+                                <span class="badge bg-dark badge-lg"><?= (int) $besoin['quantite'] ?></span>
                             </td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
+                </div>
                 <?php else: ?>
-                    <div class="p-3 text-muted">Aucun besoin enregistré.</div>
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <p class="empty-state-text">Aucun besoin enregistré</p>
+                    </div>
                 <?php endif; ?>
             </div>
         </div>

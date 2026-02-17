@@ -1,13 +1,16 @@
 <!-- ========== GESTION DES PRODUITS ========== -->
-<h2 class="mb-4">📦 Gestion des produits</h2>
+<div class="page-header">
+    <h2 class="mb-1">📦 Gestion des produits</h2>
+    <p class="text-muted mb-0">Gérer les types de produits disponibles pour les dons</p>
+</div>
 
-<div class="row">
+<div class="row g-4">
 
     <!-- ===== Colonne gauche : Formulaire d'ajout ===== -->
-    <div class="col-md-4 mb-4">
+    <div class="col-lg-4">
         <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h5 class="mb-0">Ajouter un produit</h5>
+            <div class="card-header header-primary">
+                <h5>Ajouter un produit</h5>
             </div>
             <div class="card-body">
                 <form action="/produits/add" method="POST">
@@ -15,7 +18,7 @@
                     <div class="mb-3">
                         <label for="nom" class="form-label">Nom du produit</label>
                         <input type="text" class="form-control" id="nom" name="nom" 
-                               placeholder="Ex: Riz, Couverture, Don financier" required>
+                               placeholder="Ex: Riz, Couverture..." required>
                     </div>
                     <!-- Type de produit -->
                     <div class="mb-3">
@@ -24,14 +27,13 @@
                             <option value="">-- Choisir un type --</option>
                             <option value="nature">🌾 Nature (nourriture, vêtements...)</option>
                             <option value="materiel">🔧 Matériel (outils, tentes...)</option>
-                            <option value="argent">💰 Argent (dons financiers)</option>
                         </select>
                     </div>
                     <!-- Prix unitaire -->
                     <div class="mb-3">
                         <label for="prix_unitaire" class="form-label">Prix unitaire (Ar)</label>
                         <input type="number" class="form-control" id="prix_unitaire" name="prix_unitaire" 
-                               step="0.01" min="0" value="0" required>
+                               step="0.01" min="0" value="0" placeholder="0.00" required>
                     </div>
                     <!-- Bouton soumettre -->
                     <button type="submit" class="btn btn-primary w-100">
@@ -43,14 +45,16 @@
     </div>
 
     <!-- ===== Colonne droite : Liste des produits ===== -->
-    <div class="col-md-8">
+    <div class="col-lg-8">
         <div class="card">
-            <div class="card-header bg-secondary text-white">
-                <h5 class="mb-0">Liste des produits (<?= count($produits) ?>)</h5>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Liste des produits</h5>
+                <span class="badge bg-secondary"><?= count($produits) ?> produit<?= count($produits) > 1 ? 's' : '' ?></span>
             </div>
             <div class="card-body p-0">
                 <?php if (!empty($produits)): ?>
-                <table class="table table-striped table-hover mb-0">
+                <div class="table-responsive">
+                <table class="table mb-0">
                     <thead>
                         <tr>
                             <th>#</th>
@@ -62,21 +66,18 @@
                     <tbody>
                         <?php foreach ($produits as $produit): ?>
                         <tr>
-                            <td><?= (int) $produit['id'] ?></td>
+                            <td class="text-muted"><?= (int) $produit['id'] ?></td>
                             <td><strong><?= htmlspecialchars($produit['nom']) ?></strong></td>
                             <td>
                                 <?php 
-                                    // Badge coloré selon le type
                                     $badges = [
                                         'nature'   => 'bg-success',
                                         'materiel' => 'bg-info',
-                                        'argent'   => 'bg-warning text-dark',
                                     ];
                                     $badge = $badges[$produit['type']] ?? 'bg-secondary';
                                     $labels = [
                                         'nature'   => '🌾 Nature',
                                         'materiel' => '🔧 Matériel',
-                                        'argent'   => '💰 Argent',
                                     ];
                                     $label = $labels[$produit['type']] ?? $produit['type'];
                                 ?>
@@ -89,8 +90,12 @@
                         <?php endforeach; ?>
                     </tbody>
                 </table>
+                </div>
                 <?php else: ?>
-                    <div class="p-3 text-muted">Aucun produit enregistré.</div>
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📦</div>
+                        <p class="empty-state-text">Aucun produit enregistré</p>
+                    </div>
                 <?php endif; ?>
             </div>
         </div>

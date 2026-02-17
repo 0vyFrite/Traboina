@@ -51,29 +51,46 @@ class DonController
      * Ajouter un nouveau don
      * 
      * POST /dons/add
-     * Paramètres attendus : produit_id, quantite, date_don
+     * Paramètres attendus : 
+     *   - Don produit : produit_id, quantite, date_don
+     *   - Don financier : is_financier=1, montant, date_don
      */
     public function add(): void
     {
-        $produit_id = (int) ($this->app->request()->data->produit_id ?? 0);
-        $quantite   = (int) ($this->app->request()->data->quantite ?? 0);
-        $date_don   = trim($this->app->request()->data->date_don ?? '');
+        $is_financier = (int) ($this->app->request()->data->is_financier ?? 0);
+        $date_don     = trim($this->app->request()->data->date_don ?? '');
 
-        // Validation
-        if ($produit_id <= 0 || $quantite <= 0 || $date_don === '') {
-            $this->app->redirect('/dons?error=Données invalides');
+        // Formater la date (datetime-local : "2024-01-15T10:30" → "2024-01-15 10:30:00")
+        $date_don = str_replace('T', ' ', $date_don);
+        if (strlen($date_don) === 16) {
+            $date_don .= ':00';
+        }
+
+        if ($date_don === '') {
+            $this->app->redirect('/dons?error=Date invalide');
             return;
         }
 
-        // Formater la date (le formulaire envoie datetime-local : "2024-01-15T10:30")
-        // On le convertit en "2024-01-15 10:30:00"
-        $date_don = str_replace('T', ' ', $date_don);
-        if (strlen($date_don) === 16) {
-            $date_don .= ':00'; // Ajouter les secondes si manquantes
-        }
-
         $model = new DonModel($this->app->db());
-        $model->add($produit_id, $quantite, $date_don);
+
+        if ($is_financier === 1) {
+            // Don financier
+            $montant = (float) ($this->app->request()->data->montant ?? 0);
+            if ($montant <= 0) {
+                $this->app->redirect('/dons?error=Montant invalide');
+                return;
+            }
+            $model->addFinancier($montant, $date_don);
+        } else {
+            // Don produit
+            $produit_id = (int) ($this->app->request()->data->produit_id ?? 0);
+            $quantite   = (int) ($this->app->request()->data->quantite ?? 0);
+            if ($produit_id <= 0 || $quantite <= 0) {
+                $this->app->redirect('/dons?error=Données invalides');
+                return;
+            }
+            $model->add($produit_id, $quantite, $date_don);
+        }
 
         $this->app->redirect('/dons?success=Don ajouté avec succès');
     }

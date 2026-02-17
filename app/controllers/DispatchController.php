@@ -111,4 +111,123 @@ class DispatchController
             $this->app->redirect('/dashboard?info=Aucune nouvelle distribution à effectuer');
         }
     }
+
+    /**
+     * Simuler l'algorithme de dispatch sans l'appliquer
+     * 
+     * POST /dispatch/simulate
+     * 
+     * Simulation basée sur l'ordre des demandes (besoins) des villes
+     * Exclut les dons financiers - ne traite que les dons de produits
+     */
+    public function simulateDispatch(): void
+    {
+        $donModel          = new DonModel($this->app->db());
+        $besoinModel       = new BesoinModel($this->app->db());
+        $distributionModel = new DistributionModel($this->app->db());
+
+        // Récupérer seulement les dons de produits (exclut les dons financiers)
+        $donsProduits = $donModel->getDonsProduits();
+        
+        // Récupérer tous les besoins non satisfaits, triés par ordre de priorité
+        $tousLesBesoins = $besoinModel->getAllBesoinsNonSatisfaits();
+
+        // Date du dispatch simulé = maintenant
+        $dateDispatch = date('Y-m-d H:i:s');
+
+        // Résultats de simulation organisés par ville
+        $simulationParVille = [];
+        $totalDistributions = 0;
+        $totalQuantiteDistribuee = 0;
+        
+        // Index des dons disponibles avec leurs quantités restantes
+        $donsDisponibles = [];
+        foreach ($donsProduits as $don) {
+            $dejaDistribue = $distributionModel->getTotalDistribueParDon((int) $don['id']);
+            $quantiteRestante = (int) $don['quantite'] - $dejaDistribue;
+            
+            if ($quantiteRestante > 0) {
+                $donsDisponibles[] = [
+                    'don_id' => $don['id'],
+                    'produit_id' => $don['produit_id'],
+                    'produit_nom' => $don['produit_nom'],
+                    'quantite_restante' => $quantiteRestante,
+                    'date_don' => $don['date_don']
+                ];
+            }
+        }
+
+        // ===== BOUCLE PRINCIPALE : traiter chaque besoin par ordre de priorité =====
+        foreach ($tousLesBesoins as $besoin) {
+            $villeId = $besoin['ville_id'];
+            $villeNom = $besoin['ville_nom'];
+            $produitId = $besoin['produit_id'];
+            $produitNom = $besoin['produit_nom'];
+            $besoinRestant = (int) $besoin['besoin_restant'];
+            
+            // Initialiser la ville dans les résultats si pas encore fait
+            if (!isset($simulationParVille[$villeNom])) {
+                $simulationParVille[$villeNom] = [
+                    'ville_nom' => $villeNom,
+                    'attributions' => [],
+                    'total_recu' => 0
+                ];
+            }
+            
+            $quantiteNecessaire = $besoinRestant;
+            $attributionsPourCeBesoin = [];
+            
+            // Chercher dans les dons disponibles pour ce produit
+            foreach ($donsDisponibles as &$don) {
+                if ($don['produit_id'] == $produitId && $don['quantite_restante'] > 0 && $quantiteNecessaire > 0) {
+                    $quantiteAttribuee = min($don['quantite_restante'], $quantiteNecessaire);
+                    
+                    $attributionsPourCeBesoin[] = [
+                        'don_id' => $don['don_id'],
+                        'quantite_attribuee' => $quantiteAttribuee,
+                        'date_don' => $don['date_don']
+                    ];
+                    
+                    // Mettre à jour les quantités
+                    $don['quantite_restante'] -= $quantiteAttribuee;
+                    $quantiteNecessaire -= $quantiteAttribuee;
+                    $totalDistributions++;
+                    $totalQuantiteDistribuee += $quantiteAttribuee;
+                }
+            }
+            
+            // Ajouter ce besoin aux résultats de la ville s'il y a des attributions
+            if (!empty($attributionsPourCeBesoin)) {
+                $totalAttribue = array_sum(array_column($attributionsPourCeBesoin, 'quantite_attribuee'));
+                
+                $simulationParVille[$villeNom]['attributions'][] = [
+                    'produit_nom' => $produitNom,
+                    'besoin_initial' => $besoinRestant,
+                    'quantite_attribuee' => $totalAttribue,
+                    'besoin_restant_apres' => max(0, $besoinRestant - $totalAttribue),
+                    'dons_utilises' => $attributionsPourCeBesoin,
+                    'satisfaction' => round(($totalAttribue / $besoinRestant) * 100, 1)
+                ];
+                
+                $simulationParVille[$villeNom]['total_recu'] += $totalAttribue;
+            }
+        }
+        
+        // Supprimer les villes sans attribution
+        $simulationParVille = array_filter($simulationParVille, function($ville) {
+            return !empty($ville['attributions']);
+        });
+
+        // Afficher la page de simulation
+        $this->app->render('dispatch_simulation', [
+            'title' => 'Simulation du Dispatch',
+            'simulation_par_ville' => $simulationParVille,
+            'total_distributions' => $totalDistributions,
+            'total_quantite_distribuee' => $totalQuantiteDistribuee,
+            'date_simulation' => $dateDispatch
+        ], 'content');
+        
+        // Rendre le layout
+        $this->app->render('layout', ['title' => 'Simulation du Dispatch']);
+    }
 }
